@@ -98,7 +98,6 @@ interface Reading {
 
 const n1 = (v: number) => v.toFixed(1).replace('.', ',');
 
-// Lecturas de DEMOSTRACIÓN (se reemplazan por la telemetría real del broker)
 const READINGS: Reading[] = [
   {
     hive: 'SM-001',
@@ -153,7 +152,6 @@ function evaluate(r: Reading): Alert[] {
   const out: Alert[] = [];
   const base = { hive: r.hive, hiveName: r.name };
 
-  /* ── Temperatura interna (nido de cría) ───────────────────────────── */
   {
     const { v, consecutive, since } = r.temp;
     if (v < 33 || v > 36) {
@@ -203,7 +201,6 @@ function evaluate(r: Reading): Alert[] {
     }
   }
 
-  /* ── Humedad relativa ─────────────────────────────────────────────── */
   {
     const { v, hoursSustained, since } = r.hum;
     if (v < 50 || v > 70) {
@@ -253,7 +250,6 @@ function evaluate(r: Reading): Alert[] {
     }
   }
 
-  /* ── Peso (se evalúa por variación, no por valor absoluto) ───────── */
   {
     const p = r.peso;
     const optimal = 'Normal: ±0,2 a ±0,5 kg por salida de pecoreadoras; +0,5 a +3 kg/día en flujo de néctar';
@@ -338,7 +334,6 @@ function evaluate(r: Reading): Alert[] {
     }
   }
 
-  /* ── Sonido y vibraciones ─────────────────────────────────────────── */
   {
     const s = r.sonido;
     const optimal = 'Normal: zumbido heterogéneo y calmado entre 100 y 600 Hz';
@@ -399,7 +394,6 @@ function evaluate(r: Reading): Alert[] {
     }
   }
 
-  /* ── Cámara e inteligencia artificial ─────────────────────────────── */
   {
     const c = r.camara;
     const optimal = 'Normal: tráfico estable en horas de actividad (7:00 a. m. – 5:00 p. m.)';
@@ -491,7 +485,7 @@ const SEV_FILTERS = ['Todas', 'Críticas', 'Advertencias', 'Cerradas'] as const;
 type SevFilter = (typeof SEV_FILTERS)[number];
 
 /* ═════════════════════════════════════════════════════════════════════
-   3 · UTILIDADES (hooks, series demo)
+   3 · UTILIDADES
    ═════════════════════════════════════════════════════════════════════ */
 
 function usePrefersReducedMotion() {
@@ -1197,47 +1191,44 @@ export function AlertsView() {
           <h2 className="text-sm font-bold text-[#1A261E]">Variables monitoreadas</h2>
           <span className="text-[11px] text-stone-500">Toca una para filtrar los eventos</span>
         </div>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {VAR_KEYS.map((k, i) => {
             const meta = VARS[k];
             const VarIcon = meta.icon;
             const count = active.filter((a) => a.variable === k).length;
-            const worst = worstFor(k);
             const selectedTile = varFilter === k;
-            const strip = worst === 'crit' ? 'bg-[#D9726C]' : worst === 'warn' ? 'bg-[#E3A04D]' : 'bg-[#3F9462]';
+            const pillBadge =
+              count === 0 ? 'bg-[#E3F3EA] text-[#2E7D4F]' : 'bg-[#FBE7E7] text-[#C85A53]';
+
             return (
               <button
                 key={k}
                 type="button"
                 onClick={() => setVarFilter(selectedTile ? 'todas' : k)}
-                className={`al-anim al-fade-up group relative overflow-hidden rounded-2xl border bg-white p-3.5 text-left transition-all duration-300 ${
+                aria-pressed={selectedTile}
+                className={`al-anim al-fade-up group flex min-w-0 items-center justify-between gap-3 rounded-2xl border bg-white px-3.5 py-3 text-left transition-all duration-200 hover:bg-[#FAF9F5] ${
                   selectedTile
-                    ? '-translate-y-1 border-[#1F4E2E]/50 shadow-lg ring-2 ring-[#1F4E2E]/25'
-                    : 'border-stone-100 shadow-sm hover:-translate-y-1 hover:shadow-md'
+                    ? 'border-[#1F4E2E] ring-1 ring-[#1F4E2E]/30'
+                    : 'border-stone-200/80 hover:border-stone-300'
                 }`}
                 style={{ animationDelay: `${300 + i * 70}ms` }}
               >
-                <span className={`absolute inset-x-0 top-0 h-1 ${strip} transition-all duration-500 ${selectedTile ? 'h-1.5' : ''}`} />
-                <div className="flex items-center justify-between">
+                <div className="flex min-w-0 items-center gap-3">
                   <span
-                    className={`flex h-10 w-10 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105 ${meta.chip}`}
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105 ${meta.chip}`}
                   >
-                    <VarIcon className="h-5 w-5" />
+                    <VarIcon className="h-4 w-4" />
                   </span>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold transition-colors ${
-                      count === 0
-                        ? 'bg-[#E3F3EA] text-[#2E7D4F]'
-                        : worst === 'crit'
-                        ? 'bg-[#FBE7E7] text-[#B8433D]'
-                        : 'bg-[#FCEBD6] text-[#B86E14]'
-                    }`}
-                  >
-                    {count === 0 ? 'En rango' : `${count} ${count === 1 ? 'activa' : 'activas'}`}
-                  </span>
+                  <div className="min-w-0">
+                    <div className="truncate text-xs font-extrabold leading-snug text-[#1A261E]">{meta.label}</div>
+                    <div className="truncate text-[11px] leading-tight text-stone-500">{meta.optimal}</div>
+                  </div>
                 </div>
-                <div className="mt-3 text-sm font-extrabold text-[#1A261E]">{meta.label}</div>
-                <div className="mt-0.5 text-[11px] text-stone-500">{meta.optimal}</div>
+                <span
+                  className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold tabular-nums ${pillBadge}`}
+                >
+                  {count === 0 ? 'En rango' : `${count} ${count === 1 ? 'alerta' : 'alertas'}`}
+                </span>
               </button>
             );
           })}
@@ -1414,7 +1405,7 @@ export function AlertsView() {
                       disabled={!hasAny}
                       onClick={() => pickCell(r.hive, k)}
                       title={`${VARS[k].label} · ${level === 'ok' ? 'en rango' : level === 'warn' ? 'advertencia' : 'crítica'}`}
-                      className={`mx-auto flex h-9 w-9 items-center justify-center rounded-xl text-white transition-all duration-300 ${
+                      className={`mx-auto flex h-8 w-8 items-center justify-center rounded-full text-white transition-all duration-300 ${
                         hasAny ? 'hover:scale-110 hover:shadow-md active:scale-95' : 'cursor-default'
                       } ${level === 'crit' ? 'al-pulse-soft' : ''}`}
                       style={{ background: ZONE_COLOR[level], opacity: level === 'ok' ? 0.75 : 1 }}
