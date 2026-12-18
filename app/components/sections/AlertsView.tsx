@@ -168,8 +168,12 @@ function evaluate(r: Reading): Alert[] {
         value: `${n1(v)} °C`,
         rule:
           severity === 'critica'
-            ? low ? 'Crítica: menos de 30 °C' : 'Crítica: más de 38 °C'
-            : low ? 'Advertencia: entre 30 y 33 °C' : 'Advertencia: entre 36 y 38 °C',
+            ? low
+              ? 'Crítica: menos de 30 °C'
+              : 'Crítica: más de 38 °C'
+            : low
+            ? 'Advertencia: entre 30 y 33 °C'
+            : 'Advertencia: entre 36 y 38 °C',
         optimal: 'Óptimo 33 – 36 °C (centro del nido: 34 – 35 °C)',
         meaning: low
           ? 'La colonia pudo dejar de regular esta zona: ausencia de cría, pérdida de población, enjambrazón o el grupo se alejó del sensor.'
@@ -214,8 +218,12 @@ function evaluate(r: Reading): Alert[] {
         value: `${n1(v)} %`,
         rule:
           severity === 'critica'
-            ? low ? 'Crítica: menos de 45 %' : 'Crítica: más de 75 % por 24 h o más'
-            : low ? 'Advertencia: entre 45 y 50 %' : 'Advertencia: entre 70 y 75 % (o más de 75 % por menos de 24 h)',
+            ? low
+              ? 'Crítica: menos de 45 %'
+              : 'Crítica: más de 75 % por 24 h o más'
+            : low
+            ? 'Advertencia: entre 45 y 50 %'
+            : 'Advertencia: entre 70 y 75 % (o más de 75 % por menos de 24 h)',
         optimal: 'Óptimo 50 – 70 %',
         meaning: low
           ? 'Riesgo de desecación de las larvas.'
@@ -343,7 +351,10 @@ function evaluate(r: Reading): Alert[] {
         severity: crit ? 'critica' : 'advertencia',
         title: 'Preparación para enjambrazón',
         value: `${s.hz} Hz`,
-        rule: crit ? 'Crítica: zumbido monótono en 210 – 250 Hz con intensidad creciente' : 'Advertencia: zumbido monótono en 200 – 280 Hz',
+        rule:
+          crit
+            ? 'Crítica: zumbido monótono en 210 – 250 Hz con intensidad creciente'
+            : 'Advertencia: zumbido monótono en 200 – 280 Hz',
         optimal,
         meaning: 'El zumbido pasó de aleatorio a monótono y concentrado, un patrón previo a la salida de un enjambre.',
         action: 'Inspeccionar celdas reales y dar espacio a la colonia.',
@@ -392,7 +403,7 @@ function evaluate(r: Reading): Alert[] {
   {
     const c = r.camara;
     const optimal = 'Normal: tráfico estable en horas de actividad (7:00 a. m. – 5:00 p. m.)';
-    const drop = 1 - c.perMin / c.baseline;
+    const drop = c.baseline > 0 ? 1 - c.perMin / c.baseline : 0;
     if (c.activityHours && c.goodWeather && drop >= 0.3) {
       const crit = drop >= 0.5;
       out.push({
@@ -402,7 +413,10 @@ function evaluate(r: Reading): Alert[] {
         severity: crit ? 'critica' : 'advertencia',
         title: 'Caída abrupta del tráfico de pecoreo',
         value: `${c.perMin}/min`,
-        rule: crit ? 'Crítica: tráfico 50 % o más por debajo de lo esperado' : 'Advertencia: tráfico 30 % o más por debajo de lo esperado',
+        rule:
+          crit
+            ? 'Crítica: tráfico 50 % o más por debajo de lo esperado'
+            : 'Advertencia: tráfico 30 % o más por debajo de lo esperado',
         optimal,
         meaning: 'Con buen clima en horas de alta actividad puede indicar exposición a pesticidas, estrés ambiental o enjambrazón.',
         action: crit ? 'Inspeccionar hoy y revisar el entorno (fumigaciones).' : 'Revisar el conteo de nuevo en la próxima hora.',
@@ -464,10 +478,10 @@ const VARS: Record<VarKey, { label: string; icon: LucideIcon; optimal: string; c
 const VAR_KEYS = Object.keys(VARS) as VarKey[];
 
 const TONES = {
-  blue: 'from-[#2F5F94] to-[#68A2D6]',
-  green: 'from-[#1F4E2E] to-[#3F9462]',
-  orange: 'from-[#BF6C18] to-[#E7A552]',
-  red: 'from-[#963838] to-[#DB746E]',
+  blue: { grad: 'from-[#2F5F94] to-[#68A2D6]', dot: 'bg-[#2F5F94]' },
+  green: { grad: 'from-[#1F4E2E] to-[#3F9462]', dot: 'bg-[#2E7D4F]' },
+  orange: { grad: 'from-[#BF6C18] to-[#E7A552]', dot: 'bg-[#D9822B]' },
+  red: { grad: 'from-[#963838] to-[#DB746E]', dot: 'bg-[#C85A53]' },
 } as const;
 type Tone = keyof typeof TONES;
 
@@ -476,96 +490,22 @@ const ZONE_COLOR: Record<ZoneLevel, string> = { ok: '#2E7D4F', warn: '#E3A04D', 
 const SEV_FILTERS = ['Todas', 'Críticas', 'Advertencias', 'Cerradas'] as const;
 type SevFilter = (typeof SEV_FILTERS)[number];
 
-const RULE_CARDS: {
-  key: VarKey;
-  zones?: { min: number; max: number; zones: Zone[]; unit: string };
-  rules: { level: ZoneLevel; text: string }[];
-  note?: string;
-}[] = [
-  {
-    key: 'temperatura',
-    zones: {
-      min: 24,
-      max: 42,
-      unit: '°C',
-      zones: [
-        { from: 24, to: 30, level: 'crit' },
-        { from: 30, to: 33, level: 'warn' },
-        { from: 33, to: 36, level: 'ok' },
-        { from: 36, to: 38, level: 'warn' },
-        { from: 38, to: 42, level: 'crit' },
-      ],
-    },
-    rules: [
-      { level: 'ok', text: 'Óptimo: 33 – 36 °C' },
-      { level: 'warn', text: 'Advertencia: 30 – 33 °C o 36 – 38 °C' },
-      { level: 'crit', text: 'Crítica: menos de 30 °C o más de 38 °C' },
-    ],
-  },
-  {
-    key: 'humedad',
-    zones: {
-      min: 30,
-      max: 95,
-      unit: '%',
-      zones: [
-        { from: 30, to: 45, level: 'crit' },
-        { from: 45, to: 50, level: 'warn' },
-        { from: 50, to: 70, level: 'ok' },
-        { from: 70, to: 75, level: 'warn' },
-        { from: 75, to: 95, level: 'crit' },
-      ],
-    },
-    rules: [
-      { level: 'ok', text: 'Óptimo: 50 – 70 %' },
-      { level: 'warn', text: 'Advertencia: 45 – 50 % o 70 – 75 %' },
-      { level: 'crit', text: 'Crítica: menos de 45 % o más de 75 % por 24 h' },
-    ],
-  },
-  {
-    key: 'peso',
-    rules: [
-      { level: 'crit', text: 'Caída de 1,5 kg/h o más (enjambrazón)' },
-      { level: 'crit', text: 'Menos de 15 kg en escasez (inanición)' },
-      { level: 'warn', text: 'Pérdida de 300 – 500 g/día mientras otras ganan (pillaje)' },
-      { level: 'warn', text: 'Meseta de 0 g en pleno flujo de néctar' },
-      { level: 'warn', text: 'Menos de 20 kg en escasez' },
-    ],
-  },
-  {
-    key: 'sonido',
-    rules: [
-      { level: 'crit', text: 'Monótono en 210 – 250 Hz y creciente (enjambrazón)' },
-      { level: 'warn', text: 'Monótono en 200 – 280 Hz' },
-      { level: 'crit', text: 'Más amplitud sostenida bajo 1.080 Hz (sin reina)' },
-      { level: 'warn', text: 'Energía en 260 – 320 Hz (estrés o enfermedad)' },
-    ],
-  },
-  {
-    key: 'camara',
-    rules: [
-      { level: 'crit', text: 'Caída de tráfico del 50 % o más en horas de actividad*' },
-      { level: 'warn', text: 'Caída de tráfico del 30 % o más*' },
-      { level: 'warn', text: 'Varroa detectada sobre las abejas' },
-      { level: 'crit', text: 'Síntomas del virus de alas deformadas (DWV)' },
-    ],
-    note: '* Porcentajes configurables: la guía solo habla de "caída abrupta".',
-  },
-];
-
 /* ═════════════════════════════════════════════════════════════════════
    3 · UTILIDADES (hooks, series demo)
    ═════════════════════════════════════════════════════════════════════ */
 
 function usePrefersReducedMotion() {
-  const [reduced, setReduced] = useState(false);
+  const [reduced, setReduced] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : false
+  );
+
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setReduced(mq.matches);
     const fn = () => setReduced(mq.matches);
     mq.addEventListener('change', fn);
     return () => mq.removeEventListener('change', fn);
   }, []);
+
   return reduced;
 }
 
@@ -573,34 +513,45 @@ function useCountUp(target: number, duration = 900) {
   const reduced = usePrefersReducedMotion();
   const [val, setVal] = useState(0);
   const from = useRef(0);
+
   useEffect(() => {
-    if (reduced) {
-      setVal(target);
-      from.current = target;
-      return;
-    }
-    const start = performance.now();
-    const origin = from.current;
     let raf = 0;
+    const origin = from.current;
+
+    if (reduced) {
+      raf = requestAnimationFrame(() => {
+        setVal(target);
+        from.current = target;
+      });
+      return () => cancelAnimationFrame(raf);
+    }
+
+    const start = performance.now();
     const tick = (now: number) => {
       const t = Math.min(1, (now - start) / duration);
       const eased = 1 - Math.pow(1 - t, 3);
       setVal(Math.round(origin + (target - origin) * eased));
-      if (t < 1) raf = requestAnimationFrame(tick);
-      else from.current = target;
+      if (t < 1) {
+        raf = requestAnimationFrame(tick);
+      } else {
+        from.current = target;
+      }
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [target, duration, reduced]);
+
   return val;
 }
 
 function useMounted(delay = 60) {
   const [m, setM] = useState(false);
+
   useEffect(() => {
-    const id = setTimeout(() => setM(true), delay);
-    return () => clearTimeout(id);
+    const id = window.setTimeout(() => setM(true), delay);
+    return () => window.clearTimeout(id);
   }, [delay]);
+
   return m;
 }
 
@@ -627,7 +578,7 @@ function seededSeries(seed: string, s: Series) {
   return Array.from({ length: n }, (_, i) => {
     const p = i / (n - 1);
     const noise = (rand() - 0.5) * span * 0.03 * (1 - p * 0.8);
-    const ramp = p > 0.6 ? ((p - 0.6) / 0.4) ** 2 * s.drift : 0;
+    const ramp = p > 0.6 ? Math.pow((p - 0.6) / 0.4, 2) * s.drift : 0;
     return Math.min(s.max, Math.max(s.min, s.base + noise + ramp));
   });
 }
@@ -643,19 +594,33 @@ function SevBadge({ severity, closed }: { severity: Severity; closed: boolean })
     ? { t: 'Crítica', c: 'bg-[#FBE7E7] text-[#B8433D]' }
     : { t: 'Advertencia', c: 'bg-[#FCEBD6] text-[#B86E14]' };
   return (
-    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${cfg.c}`}>{cfg.t}</span>
+    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${cfg.c}`}>
+      {cfg.t}
+    </span>
   );
 }
 
-function Ring({ pct, size = 64, stroke = 6, delay = 150, children }: { pct: number; size?: number; stroke?: number; delay?: number; children?: React.ReactNode }) {
+function Ring({
+  pct,
+  size = 68,
+  stroke = 5.5,
+  delay = 150,
+  children,
+}: {
+  pct: number;
+  size?: number;
+  stroke?: number;
+  delay?: number;
+  children?: React.ReactNode;
+}) {
   const mounted = useMounted(delay);
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
-  const offset = c * (1 - (mounted ? Math.min(100, pct) : 0) / 100);
+  const offset = c * (1 - (mounted ? Math.min(100, Math.max(0, pct)) : 0) / 100);
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,.25)" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,.28)" strokeWidth={stroke} />
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -674,23 +639,39 @@ function Ring({ pct, size = 64, stroke = 6, delay = 150, children }: { pct: numb
   );
 }
 
-function GradientKpi({ tone, icon: Icon, value, label, badge, pct, index }: { tone: Tone; icon: LucideIcon; value: number; label: string; badge: string; pct: number; index: number }) {
+function GradientKpi({
+  tone,
+  icon: Icon,
+  value,
+  label,
+  badge,
+  pct,
+  index,
+}: {
+  tone: Tone;
+  icon: LucideIcon;
+  value: number;
+  label: string;
+  badge: string;
+  pct: number;
+  index: number;
+}) {
   const shown = useCountUp(value);
+  const styleTone = TONES[tone];
   return (
     <div
-      className={`al-anim al-fade-up group relative overflow-hidden rounded-2xl bg-gradient-to-br ${TONES[tone]} p-4 text-white shadow-[0_8px_24px_-12px_rgba(0,0,0,.35)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_32px_-14px_rgba(0,0,0,.45)]`}
+      className={`al-anim al-fade-up group relative overflow-hidden rounded-2xl bg-gradient-to-br ${styleTone.grad} px-5 py-4 text-white shadow-[0_8px_24px_-12px_rgba(0,0,0,.35)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_32px_-14px_rgba(0,0,0,.45)]`}
       style={{ animationDelay: `${index * 90}ms` }}
     >
-      <span className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-white/10 transition-transform duration-500 group-hover:scale-125" />
       <div className="relative flex items-center gap-4">
         <Ring pct={pct} delay={200 + index * 90}>
-          <Icon className="h-6 w-6 transition-transform duration-300 group-hover:scale-110" />
+          <Icon className="h-5 w-5 transition-transform duration-300 group-hover:scale-110" />
         </Ring>
         <div className="min-w-0">
           <div className="text-3xl font-extrabold leading-none tabular-nums">{shown}</div>
-          <div className="mt-1 text-sm font-medium text-white/90">{label}</div>
-          <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-stone-800">
-            <span className="h-1.5 w-1.5 rounded-full bg-current opacity-70" />
+          <div className="mt-1 truncate text-sm font-medium text-white/95">{label}</div>
+          <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-stone-800 shadow-sm">
+            <span className={`h-2 w-2 rounded-full ${styleTone.dot}`} />
             {badge}
             <span className="font-semibold text-stone-500">{pct} %</span>
           </span>
@@ -700,7 +681,21 @@ function GradientKpi({ tone, icon: Icon, value, label, badge, pct, index }: { to
   );
 }
 
-function ZoneBar({ min, max, zones, value, unit, compact = false }: { min: number; max: number; zones: Zone[]; value?: number; unit?: string; compact?: boolean }) {
+function ZoneBar({
+  min,
+  max,
+  zones,
+  value,
+  unit,
+  compact = false,
+}: {
+  min: number;
+  max: number;
+  zones: Zone[];
+  value?: number;
+  unit?: string;
+  compact?: boolean;
+}) {
   const mounted = useMounted(200);
   const span = max - min;
   const pos = value === undefined ? 0 : Math.min(100, Math.max(0, ((value - min) / span) * 100));
@@ -710,9 +705,14 @@ function ZoneBar({ min, max, zones, value, unit, compact = false }: { min: numbe
         <div className={`flex w-full overflow-hidden rounded-full ${compact ? 'h-2' : 'h-3'}`}>
           {zones.map((z, i) => (
             <div
-              key={i}
+              key={`${z.from}-${z.to}-${i}`}
               className="al-anim al-grow-x h-full origin-left"
-              style={{ width: `${((z.to - z.from) / span) * 100}%`, background: ZONE_COLOR[z.level], opacity: 0.85, animationDelay: `${i * 90}ms` }}
+              style={{
+                width: `${((z.to - z.from) / span) * 100}%`,
+                background: ZONE_COLOR[z.level],
+                opacity: 0.85,
+                animationDelay: `${i * 90}ms`,
+              }}
             />
           ))}
         </div>
@@ -729,8 +729,12 @@ function ZoneBar({ min, max, zones, value, unit, compact = false }: { min: numbe
         )}
       </div>
       <div className="mt-2 flex justify-between text-[10px] font-medium text-stone-400">
-        <span>{min} {unit}</span>
-        <span>{max} {unit}</span>
+        <span>
+          {min} {unit}
+        </span>
+        <span>
+          {max} {unit}
+        </span>
       </div>
     </div>
   );
@@ -753,7 +757,9 @@ function Sparkline({ seed, series, color }: { seed: string; series: Series; colo
       last: pts[pts.length - 1],
     };
   }, [seed, series]);
-  const gid = `fill-${seed}`;
+
+  const gid = `fill-${seed.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-36 w-full">
       <defs>
@@ -764,12 +770,31 @@ function Sparkline({ seed, series, color }: { seed: string; series: Series; colo
       </defs>
       {band && (
         <>
-          <rect x={pad} y={band.y1} width={W - pad * 2} height={Math.max(0, band.y2 - band.y1)} rx="8" fill="#2E7D4F" opacity=".09" />
-          <text x={pad + 6} y={band.y1 + 13} fontSize="10" fill="#2E7D4F" opacity=".85">rango óptimo</text>
+          <rect
+            x={pad}
+            y={band.y1}
+            width={W - pad * 2}
+            height={Math.max(0, band.y2 - band.y1)}
+            rx="8"
+            fill="#2E7D4F"
+            opacity=".09"
+          />
+          <text x={pad + 6} y={band.y1 + 13} fontSize="10" fill="#2E7D4F" opacity=".85">
+            rango óptimo
+          </text>
         </>
       )}
       <path d={area} fill={`url(#${gid})`} className="al-anim al-fade" />
-      <path d={line} pathLength={1} fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="al-anim al-draw" />
+      <path
+        d={line}
+        pathLength={1}
+        fill="none"
+        stroke={color}
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="al-anim al-draw"
+      />
       <g className="al-anim al-fade" style={{ animationDelay: '1s' }}>
         <circle cx={last[0]} cy={last[1]} r="9" fill={color} className="al-pulse-dot" />
         <circle cx={last[0]} cy={last[1]} r="4.5" fill="white" stroke={color} strokeWidth="2.5" />
@@ -778,7 +803,19 @@ function Sparkline({ seed, series, color }: { seed: string; series: Series; colo
   );
 }
 
-function Spectrum({ seed, hz, mode, band, color }: { seed: string; hz: number; mode: 'peak' | 'stress' | 'low' | 'normal'; band?: [number, number]; color: string }) {
+function Spectrum({
+  seed,
+  hz,
+  mode,
+  band,
+  color,
+}: {
+  seed: string;
+  hz: number;
+  mode: 'peak' | 'stress' | 'low' | 'normal';
+  band?: [number, number];
+  color: string;
+}) {
   const mounted = useMounted(150);
   const F0 = 100;
   const F1 = 600;
@@ -788,19 +825,23 @@ function Spectrum({ seed, hz, mode, band, color }: { seed: string; hz: number; m
     return Array.from({ length: N }, (_, i) => {
       const f = F0 + (i / (N - 1)) * (F1 - F0);
       let a = 0.16 + rand() * 0.26;
-      if (mode === 'peak') a += 0.78 * Math.exp(-((f - hz) ** 2) / (2 * 28 * 28));
-      else if (mode === 'stress') a += 0.6 * Math.exp(-((f - hz) ** 2) / (2 * 26 * 26));
+      if (mode === 'peak') a += 0.78 * Math.exp(-Math.pow(f - hz, 2) / (2 * 28 * 28));
+      else if (mode === 'stress') a += 0.6 * Math.exp(-Math.pow(f - hz, 2) / (2 * 26 * 26));
       else if (mode === 'low') a += 0.5 * (1 - (f - F0) / (F1 - F0));
       return { f, a: Math.min(1, a) };
     });
   }, [seed, hz, mode]);
+
   return (
     <div>
       <div className="relative flex h-32 items-end gap-[3px]">
         {band && (
           <div
             className="pointer-events-none absolute inset-y-0 rounded-md bg-[#D9822B]/10 ring-1 ring-[#D9822B]/25"
-            style={{ left: `${((band[0] - F0) / (F1 - F0)) * 100}%`, width: `${((band[1] - band[0]) / (F1 - F0)) * 100}%` }}
+            style={{
+              left: `${((band[0] - F0) / (F1 - F0)) * 100}%`,
+              width: `${((band[1] - band[0]) / (F1 - F0)) * 100}%`,
+            }}
           />
         )}
         {bars.map((b, i) => {
@@ -829,7 +870,7 @@ function Spectrum({ seed, hz, mode, band, color }: { seed: string; hz: number; m
 
 function TrafficBars({ actual, baseline, color }: { actual: number; baseline: number; color: string }) {
   const mounted = useMounted(150);
-  const max = Math.max(actual, baseline) * 1.1;
+  const max = Math.max(actual, baseline, 1) * 1.1;
   const rows = [
     { label: 'Esperado', v: baseline, c: '#BFD9C8' },
     { label: 'Actual', v: actual, c: color },
@@ -845,7 +886,11 @@ function TrafficBars({ actual, baseline, color }: { actual: number; baseline: nu
           <div className="h-3.5 w-full overflow-hidden rounded-full bg-stone-100">
             <div
               className="h-full rounded-full transition-[width] duration-1000 ease-[cubic-bezier(.22,1,.36,1)]"
-              style={{ width: mounted ? `${(r.v / max) * 100}%` : '0%', background: r.c, transitionDelay: `${i * 150}ms` }}
+              style={{
+                width: mounted ? `${(r.v / max) * 100}%` : '0%',
+                background: r.c,
+                transitionDelay: `${i * 150}ms`,
+              }}
             />
           </div>
         </div>
@@ -860,7 +905,10 @@ function DetectCard({ count, label, color }: { count: number; label: string; col
     <div className="flex items-center gap-4 py-1">
       <span className="relative flex h-16 w-16 shrink-0 items-center justify-center">
         <span className="al-ping absolute inset-0 rounded-full" style={{ background: color, opacity: 0.35 }} />
-        <span className="relative flex h-16 w-16 items-center justify-center rounded-full text-3xl font-extrabold text-white" style={{ background: color }}>
+        <span
+          className="relative flex h-16 w-16 items-center justify-center rounded-full text-3xl font-extrabold text-white"
+          style={{ background: color }}
+        >
           {shown}
         </span>
       </span>
@@ -873,8 +921,25 @@ function DetectCard({ count, label, color }: { count: number; label: string; col
    5 · PANEL DE DETALLE
    ═════════════════════════════════════════════════════════════════════ */
 
-function DetailPanel({ alert, closed, index, count, onPrev, onNext, onResolve }: { alert: Alert; closed: boolean; index: number; count: number; onPrev: () => void; onNext: () => void; onResolve: () => void }) {
+function DetailPanel({
+  alert,
+  closed,
+  index,
+  count,
+  onPrev,
+  onNext,
+  onResolve,
+}: {
+  alert: Alert;
+  closed: boolean;
+  index: number;
+  count: number;
+  onPrev: () => void;
+  onNext: () => void;
+  onResolve: () => void;
+}) {
   const v = VARS[alert.variable];
+  const VarIcon = v.icon;
   const color = closed ? '#2E7D4F' : alert.severity === 'critica' ? '#C85A53' : '#D9822B';
   const vis = alert.visual;
 
@@ -893,7 +958,7 @@ function DetailPanel({ alert, closed, index, count, onPrev, onNext, onResolve }:
       </span>
       <div className="relative">
         <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-stone-500">
-          <v.icon className="h-4 w-4 text-[#2E7D4F]" />
+          <VarIcon className="h-4 w-4 text-[#2E7D4F]" />
           Sensor · {v.label}
         </div>
         <h3 className="mt-2 text-3xl font-extrabold leading-tight tracking-tight text-[#1A261E]">{alert.title}</h3>
@@ -924,7 +989,9 @@ function DetailPanel({ alert, closed, index, count, onPrev, onNext, onResolve }:
           )}
           {vis.kind === 'series' && (
             <>
-              <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-stone-400">Últimas 24 h · {vis.series.label}</div>
+              <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-stone-400">
+                Últimas 24 h · {vis.series.label}
+              </div>
               <Sparkline seed={alert.id} series={vis.series} color={color} />
             </>
           )}
@@ -949,7 +1016,11 @@ function DetailPanel({ alert, closed, index, count, onPrev, onNext, onResolve }:
 
         <dl className="mt-3 divide-y divide-stone-100 text-xs">
           {rows.map(([k, val], i) => (
-            <div key={k} className="al-anim al-fade-up grid grid-cols-3 gap-3 py-2.5" style={{ animationDelay: `${200 + i * 70}ms` }}>
+            <div
+              key={k}
+              className="al-anim al-fade-up grid grid-cols-3 gap-3 py-2.5"
+              style={{ animationDelay: `${200 + i * 70}ms` }}
+            >
               <dt className="text-[10px] font-bold uppercase tracking-[0.18em] text-stone-400">{k}</dt>
               <dd className="col-span-2 text-right font-semibold text-[#1A261E]">{val}</dd>
             </div>
@@ -961,20 +1032,32 @@ function DetailPanel({ alert, closed, index, count, onPrev, onNext, onResolve }:
             type="button"
             disabled={closed}
             onClick={onResolve}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all duration-300 active:scale-95 ${
-              closed ? 'cursor-default bg-[#EAF3EC] text-[#2E7D4F]' : 'bg-[#1F4E2E] text-white shadow-sm hover:-translate-y-0.5 hover:bg-[#256338] hover:shadow-md'
+            className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold transition-all duration-300 active:scale-95 ${
+              closed
+                ? 'cursor-default bg-[#EAF3EC] text-[#2E7D4F]'
+                : 'bg-[#1F4E2E] text-white shadow-sm hover:-translate-y-0.5 hover:bg-[#256338] hover:shadow-md'
             }`}
           >
             {closed ? <CheckCircle2 className="al-pop h-4 w-4" /> : <Check className="h-4 w-4" />}
             {closed ? 'Revisada' : 'Marcar revisada'}
           </button>
           <div className="flex items-center gap-2 text-xs font-semibold text-stone-600">
-            <button type="button" onClick={onPrev} className="group flex items-center gap-1 rounded-lg px-2 py-1.5 transition hover:bg-stone-100 hover:text-[#1F4E2E]">
+            <button
+              type="button"
+              onClick={onPrev}
+              className="group flex items-center gap-1 rounded-full px-3 py-1.5 transition hover:bg-stone-100 hover:text-[#1F4E2E]"
+            >
               <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" />
               Anterior
             </button>
-            <span className="tabular-nums text-stone-400">{index + 1}/{count}</span>
-            <button type="button" onClick={onNext} className="group flex items-center gap-1 rounded-lg px-2 py-1.5 transition hover:bg-stone-100 hover:text-[#1F4E2E]">
+            <span className="tabular-nums text-stone-400">
+              {index + 1}/{count}
+            </span>
+            <button
+              type="button"
+              onClick={onNext}
+              className="group flex items-center gap-1 rounded-full px-3 py-1.5 transition hover:bg-stone-100 hover:text-[#1F4E2E]"
+            >
               Siguiente
               <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
             </button>
@@ -996,20 +1079,26 @@ export function AlertsView() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const all = useMemo(() => READINGS.flatMap(evaluate), []);
-  const isClosed = (a: Alert) => resolved.includes(a.id);
-  const active = all.filter((a) => !isClosed(a));
+  const resolvedSet = useMemo(() => new Set(resolved), [resolved]);
+  const isClosed = (a: Alert) => resolvedSet.has(a.id);
+  const active = useMemo(() => all.filter((a) => !resolvedSet.has(a.id)), [all, resolvedSet]);
 
   const sevRank = (a: Alert) => (isClosed(a) ? 2 : a.severity === 'critica' ? 0 : 1);
 
-  const visible = all
-    .filter((a) => varFilter === 'todas' || a.variable === varFilter)
-    .filter((a) => {
-      if (sevFilter === 'Todas') return true;
-      if (sevFilter === 'Cerradas') return isClosed(a);
-      if (isClosed(a)) return false;
-      return sevFilter === 'Críticas' ? a.severity === 'critica' : a.severity === 'advertencia';
-    })
-    .sort((a, b) => sevRank(a) - sevRank(b));
+  const visible = useMemo(
+    () =>
+      all
+        .filter((a) => varFilter === 'todas' || a.variable === varFilter)
+        .filter((a) => {
+          if (sevFilter === 'Todas') return true;
+          if (sevFilter === 'Cerradas') return isClosed(a);
+          if (isClosed(a)) return false;
+          return sevFilter === 'Críticas' ? a.severity === 'critica' : a.severity === 'advertencia';
+        })
+        .sort((a, b) => sevRank(a) - sevRank(b)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [all, varFilter, sevFilter, resolvedSet]
+  );
 
   const selected = visible.find((a) => a.id === selectedId) ?? visible[0] ?? null;
   const selectedIndex = selected ? visible.findIndex((a) => a.id === selected.id) : -1;
@@ -1027,7 +1116,7 @@ export function AlertsView() {
 
   const sevIndex = SEV_FILTERS.indexOf(sevFilter);
 
-  const worstFor = (v: VarKey, hive?: string): 'ok' | 'warn' | 'crit' => {
+  const worstFor = (v: VarKey, hive?: string): ZoneLevel => {
     const list = active.filter((a) => a.variable === v && (!hive || a.hive === hive));
     if (list.some((a) => a.severity === 'critica')) return 'crit';
     if (list.length) return 'warn';
@@ -1051,7 +1140,12 @@ export function AlertsView() {
       {/* 1 · Encabezado */}
       <div className="al-anim al-fade-up flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-4xl font-extrabold tracking-tight text-[#1A261E]">Alertas</h1>
+          <h1
+            className="text-[18px] font-bold tracking-wide text-[#1A261E] sm:text-[20px]"
+            style={{ fontFamily: "'LemonMilk', sans-serif" }}
+          >
+            Alertas
+          </h1>
           <p className="mt-1 text-sm text-stone-600">
             Se activan cuando una variable sale de su rango permitido · Finca Santa Marta
           </p>
@@ -1068,9 +1162,33 @@ export function AlertsView() {
       {/* 2 · Resumen */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <GradientKpi tone="blue" icon={Bell} value={total} label="Alertas generadas hoy" badge="Total" pct={100} index={0} />
-        <GradientKpi tone="green" icon={CheckCircle2} value={closedCount} label="Revisadas y cerradas" badge="Cerradas" pct={pctOf(closedCount)} index={1} />
-        <GradientKpi tone="orange" icon={BellRing} value={warnCount} label="Advertencias activas" badge="Advertencia" pct={pctOf(warnCount)} index={2} />
-        <GradientKpi tone="red" icon={ShieldAlert} value={critCount} label="Críticas activas" badge="Crítica" pct={pctOf(critCount)} index={3} />
+        <GradientKpi
+          tone="green"
+          icon={CheckCircle2}
+          value={closedCount}
+          label="Revisadas y cerradas"
+          badge="Cerradas"
+          pct={pctOf(closedCount)}
+          index={1}
+        />
+        <GradientKpi
+          tone="orange"
+          icon={BellRing}
+          value={warnCount}
+          label="Advertencias activas"
+          badge="Advertencia"
+          pct={pctOf(warnCount)}
+          index={2}
+        />
+        <GradientKpi
+          tone="red"
+          icon={ShieldAlert}
+          value={critCount}
+          label="Críticas activas"
+          badge="Crítica"
+          pct={pctOf(critCount)}
+          index={3}
+        />
       </div>
 
       {/* 3 · Variables monitoreadas */}
@@ -1082,6 +1200,7 @@ export function AlertsView() {
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
           {VAR_KEYS.map((k, i) => {
             const meta = VARS[k];
+            const VarIcon = meta.icon;
             const count = active.filter((a) => a.variable === k).length;
             const worst = worstFor(k);
             const selectedTile = varFilter === k;
@@ -1100,12 +1219,18 @@ export function AlertsView() {
               >
                 <span className={`absolute inset-x-0 top-0 h-1 ${strip} transition-all duration-500 ${selectedTile ? 'h-1.5' : ''}`} />
                 <div className="flex items-center justify-between">
-                  <span className={`flex h-10 w-10 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6 ${meta.chip}`}>
-                    <meta.icon className="h-5 w-5" />
+                  <span
+                    className={`flex h-10 w-10 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105 ${meta.chip}`}
+                  >
+                    <VarIcon className="h-5 w-5" />
                   </span>
                   <span
                     className={`rounded-full px-2 py-0.5 text-[10px] font-bold transition-colors ${
-                      count === 0 ? 'bg-[#E3F3EA] text-[#2E7D4F]' : worst === 'crit' ? 'bg-[#FBE7E7] text-[#B8433D]' : 'bg-[#FCEBD6] text-[#B86E14]'
+                      count === 0
+                        ? 'bg-[#E3F3EA] text-[#2E7D4F]'
+                        : worst === 'crit'
+                        ? 'bg-[#FBE7E7] text-[#B8433D]'
+                        : 'bg-[#FCEBD6] text-[#B86E14]'
                     }`}
                   >
                     {count === 0 ? 'En rango' : `${count} ${count === 1 ? 'activa' : 'activas'}`}
@@ -1120,7 +1245,10 @@ export function AlertsView() {
       </section>
 
       {/* 4 · Eventos + detalle */}
-      <section className="al-anim al-fade-up overflow-hidden rounded-3xl border border-stone-100 bg-white shadow-sm" style={{ animationDelay: '600ms' }}>
+      <section
+        className="al-anim al-fade-up overflow-hidden rounded-3xl border border-stone-100 bg-white shadow-sm"
+        style={{ animationDelay: '600ms' }}
+      >
         <header className="flex flex-col gap-3 border-b border-stone-100 p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EAF3EC] text-[#1F4E2E]">
@@ -1134,9 +1262,9 @@ export function AlertsView() {
             </div>
           </div>
 
-          <div className="relative grid w-full grid-cols-4 rounded-xl bg-[#F3F1EA] p-1 lg:w-auto lg:min-w-[400px]">
+          <div className="relative grid w-full grid-cols-4 rounded-full bg-[#F3F1EA] p-1 lg:w-auto lg:min-w-[420px]">
             <span
-              className="absolute inset-y-1 left-1 rounded-lg bg-[#1F4E2E] shadow-sm transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)]"
+              className="absolute inset-y-1 left-1 rounded-full bg-[#1F4E2E] shadow-sm transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)]"
               style={{ width: 'calc((100% - 8px) / 4)', transform: `translateX(${sevIndex * 100}%)` }}
             />
             {SEV_FILTERS.map((f) => (
@@ -1144,7 +1272,7 @@ export function AlertsView() {
                 key={f}
                 type="button"
                 onClick={() => setSevFilter(f)}
-                className={`relative z-10 truncate rounded-lg px-2 py-1.5 text-[11px] font-semibold transition-colors duration-300 ${
+                className={`relative z-10 truncate rounded-full px-3 py-1.5 text-[11px] font-semibold transition-colors duration-300 ${
                   sevFilter === f ? 'text-white' : 'text-stone-600 hover:text-[#1F4E2E]'
                 }`}
               >
@@ -1159,11 +1287,12 @@ export function AlertsView() {
             <div className="max-h-[640px] space-y-2 overflow-y-auto p-3 lg:col-span-5 lg:border-r lg:border-stone-100">
               {visible.map((a, i) => {
                 const meta = VARS[a.variable];
+                const VarIcon = meta.icon;
                 const closed = isClosed(a);
                 const isActive = a.id === selected.id;
                 return (
                   <button
-                    key={`${varFilter}-${sevFilter}-${a.id}`}
+                    key={a.id}
                     type="button"
                     onClick={() => setSelectedId(a.id)}
                     className={`al-anim al-slide-in group relative flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition-all duration-300 ${
@@ -1173,11 +1302,21 @@ export function AlertsView() {
                     } ${closed ? 'opacity-70' : ''}`}
                     style={{ animationDelay: `${i * 60}ms` }}
                   >
-                    <span className={`absolute left-0 top-1/2 w-1 -translate-y-1/2 rounded-r-full bg-[#1F4E2E] transition-all duration-300 ${isActive ? 'h-8 opacity-100' : 'h-0 opacity-0'}`} />
-                    <span className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105 ${meta.chip}`}>
-                      <meta.icon className="h-4 w-4" />
+                    <span
+                      className={`absolute left-0 top-1/2 w-1 -translate-y-1/2 rounded-r-full bg-[#1F4E2E] transition-all duration-300 ${
+                        isActive ? 'h-8 opacity-100' : 'h-0 opacity-0'
+                      }`}
+                    />
+                    <span
+                      className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105 ${meta.chip}`}
+                    >
+                      <VarIcon className="h-4 w-4" />
                       {!closed && (
-                        <span className={`al-pulse-dot absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-white ${a.severity === 'critica' ? 'bg-[#C85A53]' : 'bg-[#D9822B]'}`} />
+                        <span
+                          className={`al-pulse-dot absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-white ${
+                            a.severity === 'critica' ? 'bg-[#C85A53]' : 'bg-[#D9822B]'
+                          }`}
+                        />
                       )}
                     </span>
                     <span className="min-w-0 flex-1">
@@ -1203,7 +1342,7 @@ export function AlertsView() {
               count={visible.length}
               onPrev={() => go(-1)}
               onNext={() => go(1)}
-              onResolve={() => setResolved((v) => [...v, selected.id])}
+              onResolve={() => setResolved((v) => (v.includes(selected.id) ? v : [...v, selected.id]))}
             />
           </div>
         ) : (
@@ -1218,14 +1357,23 @@ export function AlertsView() {
       </section>
 
       {/* 5 · Mapa colmenas × variables */}
-      <section className="al-anim al-fade-up rounded-3xl border border-stone-100 bg-white p-4 shadow-sm" style={{ animationDelay: '680ms' }}>
+      <section
+        className="al-anim al-fade-up rounded-3xl border border-stone-100 bg-white p-4 shadow-sm"
+        style={{ animationDelay: '680ms' }}
+      >
         <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-sm font-bold text-[#1A261E]">Estado por colmena</h2>
             <p className="text-[11px] text-stone-500">Toca una celda con alerta para abrir su detalle.</p>
           </div>
           <div className="flex items-center gap-3 text-[11px] text-stone-500">
-            {([['ok', 'En rango'], ['warn', 'Advertencia'], ['crit', 'Crítica']] as [ZoneLevel, string][]).map(([l, t]) => (
+            {(
+              [
+                ['ok', 'En rango'],
+                ['warn', 'Advertencia'],
+                ['crit', 'Crítica'],
+              ] as [ZoneLevel, string][]
+            ).map(([l, t]) => (
               <span key={l} className="flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full" style={{ background: ZONE_COLOR[l] }} /> {t}
               </span>
@@ -1236,12 +1384,15 @@ export function AlertsView() {
           <div className="min-w-[520px]">
             <div className="grid grid-cols-[minmax(150px,1.4fr)_repeat(5,1fr)] items-center gap-2 px-2 pb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-stone-400">
               <span>Colmena</span>
-              {VAR_KEYS.map((k) => (
-                <span key={k} className="flex items-center justify-center gap-1">
-                  {React.createElement(VARS[k].icon, { className: 'h-3.5 w-3.5' })}
-                  <span className="hidden md:inline">{VARS[k].label}</span>
-                </span>
-              ))}
+              {VAR_KEYS.map((k) => {
+                const ColIcon = VARS[k].icon;
+                return (
+                  <span key={k} className="flex items-center justify-center gap-1">
+                    <ColIcon className="h-3.5 w-3.5" />
+                    <span className="hidden md:inline">{VARS[k].label}</span>
+                  </span>
+                );
+              })}
             </div>
             {READINGS.map((r, ri) => (
               <div
@@ -1275,47 +1426,6 @@ export function AlertsView() {
               </div>
             ))}
           </div>
-        </div>
-      </section>
-
-      {/* 6 · Reglas y rangos */}
-      <section>
-        <div className="mb-2">
-          <h2 className="text-sm font-bold text-[#1A261E]">Reglas de alerta por variable</h2>
-          <p className="text-[11px] text-stone-500">Cuando una lectura sale de estos rangos se crea la alerta automáticamente.</p>
-        </div>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {RULE_CARDS.map((c, i) => {
-            const meta = VARS[c.key];
-            return (
-              <div
-                key={c.key}
-                className="al-anim al-fade-up rounded-2xl border border-stone-100 bg-white p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
-                style={{ animationDelay: `${780 + i * 80}ms` }}
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${meta.chip}`}>
-                    <meta.icon className="h-4 w-4" />
-                  </span>
-                  <strong className="text-sm font-extrabold text-[#1A261E]">{meta.label}</strong>
-                </div>
-                {c.zones && (
-                  <div className="mt-3">
-                    <ZoneBar min={c.zones.min} max={c.zones.max} zones={c.zones.zones} unit={c.zones.unit} compact />
-                  </div>
-                )}
-                <ul className="mt-3 space-y-1.5">
-                  {c.rules.map((rule) => (
-                    <li key={rule.text} className="flex items-start gap-2 text-[11px] leading-snug text-stone-600">
-                      <span className="mt-1 h-2 w-2 shrink-0 rounded-full" style={{ background: ZONE_COLOR[rule.level] }} />
-                      {rule.text}
-                    </li>
-                  ))}
-                </ul>
-                {c.note && <p className="mt-2 text-[10px] italic text-stone-400">{c.note}</p>}
-              </div>
-            );
-          })}
         </div>
       </section>
     </div>
