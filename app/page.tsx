@@ -47,24 +47,24 @@ const styleScript = Style_Script({
 
 const DATA_BY_RANGE: Record<TimeRange, EnvironmentalPoint[]> = {
   '24h': [
-    { timestamp: '00:00', temperatura: 33.1, humedad: 64 },
-    { timestamp: '02:00', temperatura: 32.9, humedad: 62 },
-    { timestamp: '04:00', temperatura: 32.7, humedad: 62 },
-    { timestamp: '06:00', temperatura: 33.2, humedad: 65 },
-    { timestamp: '08:00', temperatura: 33.9, humedad: 68 },
-    { timestamp: '10:00', temperatura: 34.6, humedad: 71 },
-    { timestamp: '12:00', temperatura: 35.2, humedad: 74 },
-    { timestamp: '14:00', temperatura: 34.9, humedad: 73 },
-    { timestamp: '16:00', temperatura: 34.1, humedad: 71 },
-    { timestamp: '18:00', temperatura: 33.3, humedad: 67 },
-    { timestamp: '20:00', temperatura: 32.8, humedad: 66 },
-    { timestamp: '22:00', temperatura: 32.4, humedad: 67 },
-    { timestamp: '24:00', temperatura: 32.5, humedad: 68 },
+    { timestamp: '00:00', temperatura: 33.4, humedad: 64 },
+    { timestamp: '02:00', temperatura: 33.2, humedad: 62 },
+    { timestamp: '04:00', temperatura: 33.0, humedad: 62 },
+    { timestamp: '06:00', temperatura: 33.5, humedad: 65 },
+    { timestamp: '08:00', temperatura: 34.0, humedad: 68 },
+    { timestamp: '10:00', temperatura: 34.6, humedad: 70 },
+    { timestamp: '12:00', temperatura: 35.2, humedad: 72 },
+    { timestamp: '14:00', temperatura: 34.9, humedad: 71 },
+    { timestamp: '16:00', temperatura: 34.3, humedad: 69 },
+    { timestamp: '18:00', temperatura: 33.8, humedad: 67 },
+    { timestamp: '20:00', temperatura: 33.4, humedad: 66 },
+    { timestamp: '22:00', temperatura: 33.1, humedad: 66 },
+    { timestamp: '24:00', temperatura: 33.2, humedad: 67 },
   ],
   '7d': [
     { timestamp: 'Lun', temperatura: 34.2, humedad: 66 },
     { timestamp: 'Mar', temperatura: 34.5, humedad: 68 },
-    { timestamp: 'Mié', temperatura: 33.9, humedad: 71 },
+    { timestamp: 'Mié', temperatura: 33.9, humedad: 70 },
     { timestamp: 'Jue', temperatura: 34.8, humedad: 65 },
     { timestamp: 'Vie', temperatura: 35.1, humedad: 63 },
     { timestamp: 'Sáb', temperatura: 34.4, humedad: 69 },
@@ -73,7 +73,7 @@ const DATA_BY_RANGE: Record<TimeRange, EnvironmentalPoint[]> = {
   '30d': [
     { timestamp: 'Sem 1', temperatura: 34.1, humedad: 67 },
     { timestamp: 'Sem 2', temperatura: 34.6, humedad: 65 },
-    { timestamp: 'Sem 3', temperatura: 33.8, humedad: 72 },
+    { timestamp: 'Sem 3', temperatura: 33.8, humedad: 71 },
     { timestamp: 'Sem 4', temperatura: 34.4, humedad: 68 },
   ],
 };
@@ -84,7 +84,7 @@ const SAMPLE_ALERTS: RecentAlert[] = [
     colmenaCodigo: 'SM-003',
     tipo: 'temperatura_alta',
     titulo: 'Temperatura elevada',
-    detalleLectura: '36.8 °C',
+    detalleLectura: '36.3 °C',
     accionSugerida: 'Revisar colmena',
     haceCuanto: 'Hace 15 min',
     severidad: 'critica',
@@ -119,7 +119,7 @@ type Hive = { code: string; status: HiveStatus } & Record<VarKey, number>;
 const HIVES: Hive[] = [
   { code: 'SM-001', status: 'Conectada', temperatura: 34.5, humedad: 65, sonido: 248, actividad: 38, peso: 41.8 },
   { code: 'SM-002', status: 'Conectada', temperatura: 35.1, humedad: 62, sonido: 252, actividad: 41, peso: 43.2 },
-  { code: 'SM-003', status: 'Revisar', temperatura: 36.8, humedad: 78, sonido: 285, actividad: 27, peso: 39.6 },
+  { code: 'SM-003', status: 'Revisar', temperatura: 36.3, humedad: 74, sonido: 278, actividad: 29, peso: 39.6 },
 ];
 
 interface VariableDef {
@@ -148,11 +148,11 @@ const VARIABLES: VariableDef[] = [
     color: '#e0553a',
     unit: '°C',
     decimals: 1,
-    range: [32, 36.5],
-    rangeLabel: 'Banda normal de cría: 32 – 36,5 °C',
+    range: [33, 36],
+    rangeLabel: 'Banda normal de cría: 33 – 36 °C',
     measures: 'Temperatura interna de la zona de cría, medida con un sensor dentro de la colmena.',
     matters:
-      'Las abejas mantienen la cría entre 32 y 36,5 °C. Salir de esa banda afecta el desarrollo de las larvas y es una de las primeras señales de problema.',
+      'Las abejas mantienen la cría entre 33 y 36 °C. Salir de esa banda afecta el desarrollo de las larvas y es una de las primeras señales de problema.',
   },
   {
     key: 'humedad',
@@ -219,7 +219,7 @@ const VARIABLES: VariableDef[] = [
 const HOURS = ['-22 h', '-20 h', '-18 h', '-16 h', '-14 h', '-12 h', '-10 h', '-8 h', '-6 h', '-4 h', '-2 h', 'Ahora'];
 
 const BASE_SERIES: Record<VarKey, number[]> = {
-  temperatura: [34.3, 34.0, 33.8, 34.2, 34.8, 35.4, 36.0, 35.9, 35.4, 34.9, 34.6, 34.5],
+  temperatura: [34.1, 33.9, 33.8, 34.1, 34.5, 35.0, 35.4, 35.3, 34.9, 34.6, 34.4, 34.3],
   humedad: [66, 67, 68, 67, 64, 61, 59, 60, 62, 64, 65, 65],
   sonido: [236, 234, 233, 238, 246, 255, 262, 258, 252, 247, 245, 248],
   actividad: [4, 3, 3, 6, 18, 34, 48, 52, 46, 40, 36, 38],
@@ -738,7 +738,6 @@ export default function HomePage() {
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // KPIs derivados de los datos
   const totalHives = HIVES.length;
   const operativas = HIVES.filter((h) => h.status === 'Conectada').length;
   const enRevision = HIVES.filter((h) => h.status === 'Revisar').length;
