@@ -2,22 +2,19 @@
 
 import React, { useId, useMemo, useState } from 'react';
 import {
-  Bell,
   BellRing,
   Check,
   CheckCircle2,
   Compass,
   MapPin,
-  Radio,
   RotateCcw,
-  Server,
   Settings2,
   SlidersHorizontal,
   Webhook,
 } from 'lucide-react';
 import { ForestButton } from './ui';
 
-type SettingsTab = 'notificaciones' | 'general' | 'umbrales' | 'servicios';
+type SettingsTab = 'notificaciones' | 'general' | 'umbrales';
 
 interface ApiarySettings {
   name: string;
@@ -84,7 +81,6 @@ const TONES = {
   blue: { grad: 'from-[#2F5F94] to-[#68A2D6]', dot: 'bg-[#2F5F94]' },
   green: { grad: 'from-[#1F4E2E] to-[#3F9462]', dot: 'bg-[#2E7D4F]' },
   orange: { grad: 'from-[#BF6C18] to-[#E7A552]', dot: 'bg-[#D9822B]' },
-  red: { grad: 'from-[#963838] to-[#DB746E]', dot: 'bg-[#C85A53]' },
 } as const;
 
 type Tone = keyof typeof TONES;
@@ -547,39 +543,6 @@ const SECTIONS: {
     badgeTone: 'warn',
     icon: SlidersHorizontal,
   },
-  {
-    id: 'servicios',
-    title: 'Servicios',
-    subtitle: 'MQTT, BD e imagen',
-    chip: 'bg-[#E6F0FA] text-[#3B76B8]',
-    badgeText: () => '1/3 listo',
-    badgeTone: 'warn',
-    icon: Server,
-  },
-];
-
-const SERVICES = [
-  {
-    name: 'EMQX Broker',
-    detail: 'Telemetría MQTT · puertos 1883 / 8084',
-    value: 'Pendiente',
-    ok: false,
-    icon: Radio,
-  },
-  {
-    name: 'PostgreSQL',
-    detail: 'Histórico de lecturas y eventos',
-    value: 'Pendiente',
-    ok: false,
-    icon: Server,
-  },
-  {
-    name: 'Almacenamiento de imagen',
-    detail: 'Capturas de cámara IA y piquera',
-    value: 'Listo',
-    ok: true,
-    icon: Bell,
-  },
 ];
 
 function CheckRow({
@@ -668,7 +631,7 @@ export function SettingsView() {
             Configuración
           </h1>
           <p className="mt-1 text-sm text-stone-600">
-            Parámetros de {settings.name}, umbrales y avisos · {settings.coords}
+            Parámetros de {settings.name}, umbrales y avisos.
           </p>
         </div>
 
@@ -687,7 +650,7 @@ export function SettingsView() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <GradientKpi
           tone="blue"
           icon={BellRing}
@@ -712,14 +675,6 @@ export function SettingsView() {
           badge="Muestreo"
           pct={80}
         />
-        <GradientKpi
-          tone="red"
-          icon={Server}
-          value="1 / 3"
-          label="Servicios conectados"
-          badge="Infra"
-          pct={33}
-        />
       </div>
 
       <section>
@@ -727,7 +682,7 @@ export function SettingsView() {
           <h2 className="text-sm font-bold text-[#1A261E]">Secciones de ajuste</h2>
           <span className="text-[11px] text-stone-500">Toca una para editar</span>
         </div>
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
           {SECTIONS.map((sec) => {
             const Icon = sec.icon;
             const selected = tab === sec.id;
@@ -1019,34 +974,6 @@ export function SettingsView() {
                     className="h-9 w-full rounded-xl border border-stone-200 bg-[#FAF9F5] px-3 font-normal tabular-nums focus:border-[#1F4E2E] focus:bg-white focus:outline-none"
                   />
                 </label>
-              </div>
-            )}
-
-            {tab === 'servicios' && (
-              <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
-                {SERVICES.map(({ name, detail, value, ok, icon: Icon }) => (
-                  <div
-                    key={name}
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-stone-100 bg-[#FAF9F5]/80 p-3.5"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#1F4E2E] ring-1 ring-stone-200/70">
-                        <Icon className="h-4 w-4" />
-                      </span>
-                      <div className="min-w-0">
-                        <strong className="block truncate text-xs font-bold text-[#1A261E]">{name}</strong>
-                        <span className="block truncate text-[11px] text-stone-500">{detail}</span>
-                      </div>
-                    </div>
-                    <span
-                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                        ok ? 'bg-[#E3F3EA] text-[#2E7D4F]' : 'bg-[#FCEBD6] text-[#B86E14]'
-                      }`}
-                    >
-                      {value}
-                    </span>
-                  </div>
-                ))}
               </div>
             )}
 

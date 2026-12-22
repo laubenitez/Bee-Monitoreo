@@ -28,9 +28,39 @@ const BEE_SIZE_PCT = 64; // tamaño en % del círculo completo. Máximo seguro �
 type HiveStatus = 'Óptima' | 'Advertencia' | 'Crítica';
 type Sound = 'Heterogéneo' | 'Monótono (200-280 Hz)' | 'Ruidoso (>600 Hz)';
 
+// Modelo estándar Langstroth: 1 caja = cámara de cría; 2 cajas = cámara de cría + alza melaria/miel.
+type HiveConfiguration = '1_caja_cria' | '2_cajas_cria_miel';
+
+const HIVE_CONFIG_OPTIONS: {
+  value: HiveConfiguration;
+  label: string;
+  spec: string;
+}[] = [
+  {
+    value: '2_cajas_cria_miel',
+    label: '2 cajas (cría + miel)',
+    spec: 'Langstroth · cría y alza de miel',
+  },
+  {
+    value: '1_caja_cria',
+    label: '1 caja (solo cría)',
+    spec: 'Langstroth · cámara de cría',
+  },
+];
+
+const HIVE_CONFIG_LABEL: Record<HiveConfiguration, string> = {
+  '2_cajas_cria_miel': '2 cajas (cría + miel)',
+  '1_caja_cria': '1 caja (solo cría)',
+};
+
+function formatHiveType(config: HiveConfiguration, hardwareNote: string) {
+  return `${HIVE_CONFIG_LABEL[config]} · Langstroth (${hardwareNote})`;
+}
+
 interface PilotHive {
   code: string;
   name: string;
+  configuration: HiveConfiguration;
   type: string;
   last: string;
   temp: number;
@@ -58,7 +88,8 @@ const PILOT_HIVES: PilotHive[] = [
     ...BASE,
     code: 'SM-001',
     name: 'Colmena Piloto Norte',
-    type: 'Langstroth, 2 alzas (sensor v2 y cámara)',
+    configuration: '2_cajas_cria_miel',
+    type: formatHiveType('2_cajas_cria_miel', 'sensor v2 y cámara'),
     last: 'Hace 1 min',
     temp: 34.8,
     hum: 61,
@@ -78,7 +109,8 @@ const PILOT_HIVES: PilotHive[] = [
     ...BASE,
     code: 'SM-002',
     name: 'Colmena Piloto Centro',
-    type: 'Langstroth, 2 alzas (sensor v2 y cámara)',
+    configuration: '2_cajas_cria_miel',
+    type: formatHiveType('2_cajas_cria_miel', 'sensor v2 y cámara'),
     last: 'Hace 2 min',
     temp: 36.7,
     hum: 74,
@@ -98,7 +130,8 @@ const PILOT_HIVES: PilotHive[] = [
     ...BASE,
     code: 'SM-003',
     name: 'Colmena Piloto Sur',
-    type: 'Langstroth, 1 alza (sensor v2 y cámara)',
+    configuration: '1_caja_cria',
+    type: formatHiveType('1_caja_cria', 'sensor v2 y cámara'),
     last: 'Hace 30 seg',
     temp: 29.4,
     hum: 84,
@@ -183,12 +216,6 @@ const TONE: Record<
   },
 };
 
-const VERDICT: Record<HiveStatus, [string, string]> = {
-  Óptima: ['Apta para instalación', 'Condiciones ideales para fijar sensores y cámara IA.'],
-  Advertencia: ['Instalar con precaución', 'Estabiliza la ventilación y monitorea las próximas 2 horas.'],
-  Crítica: ['No apta para instalación', 'Pospón la instalación e inspecciona la colonia de inmediato.'],
-};
-
 const num = (n: number) => n.toLocaleString('es-CO', { maximumFractionDigits: 2 });
 const grade = (critical: boolean, warning: boolean): HiveStatus =>
   critical ? 'Crítica' : warning ? 'Advertencia' : 'Óptima';
@@ -250,6 +277,16 @@ function readings(h: PilotHive) {
       st: grade(h.aiVarroaDetected || h.aiTrafficPerMin < 15, h.aiTrafficPerMin < 32),
     },
   ];
+}
+
+function verdictCopy(level: HiveStatus): [string, string] {
+  if (level === 'Óptima') {
+    return ['Todos los indicadores en rango', ''];
+  }
+  if (level === 'Crítica') {
+    return ['Indicadores fuera de rango (crítico)', ''];
+  }
+  return ['Indicadores fuera de rango (advertencia)', ''];
 }
 
 function healthScore(h: PilotHive) {
@@ -364,7 +401,7 @@ function AddHiveForm({
   const today = new Date().toISOString().slice(0, 10);
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
-  const [type, setType] = useState('Langstroth, 2 alzas');
+  const [configuration, setConfiguration] = useState<HiveConfiguration>('2_cajas_cria_miel');
   const [date, setDate] = useState(today);
   const [error, setError] = useState('');
 
@@ -380,7 +417,8 @@ function AddHiveForm({
       ...(PRESETS.Óptima as PilotHive),
       code: c,
       name: name.trim() || `Colmena ${c}`,
-      type: `${type} (sensor v2 y cámara)`,
+      configuration,
+      type: formatHiveType(configuration, 'sensor v2 y cámara'),
       installed: formatDate(date),
       last: 'Recién registrada',
       aiConfidence: 90,
@@ -427,10 +465,17 @@ function AddHiveForm({
           />
         </label>
         <label className="space-y-1 text-sm font-medium text-stone-600">
-          Tipo
-          <select value={type} onChange={(e) => setType(e.target.value)} className={field}>
-            <option>Langstroth, 2 alzas</option>
-            <option>Langstroth, 1 alza</option>
+          Configuración
+          <select
+            value={configuration}
+            onChange={(e) => setConfiguration(e.target.value as HiveConfiguration)}
+            className={field}
+          >
+            {HIVE_CONFIG_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
           </select>
         </label>
         <label className="space-y-1 text-sm font-medium text-stone-600">
@@ -684,6 +729,7 @@ function Detail({ hive, onSimulate }: { hive: PilotHive; onSimulate: (s: HiveSta
   const level = evaluateHive(hive);
   const rs = readings(hive);
   const score = healthScore(hive);
+  const [headline, detail] = verdictCopy(level);
 
   return (
     <div className="space-y-4">
@@ -693,10 +739,10 @@ function Detail({ hive, onSimulate }: { hive: PilotHive; onSimulate: (s: HiveSta
         <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-sm text-white/75">
-              {hive.code} · {hive.name} · Instalada {hive.installed}
+              {hive.code} · {hive.name} · {HIVE_CONFIG_LABEL[hive.configuration]} · Instalada {hive.installed}
             </p>
-            <h2 className="text-2xl font-bold sm:text-3xl">{VERDICT[level][0]}</h2>
-            <p className="text-sm text-white/85">{VERDICT[level][1]}</p>
+            <h2 className="text-2xl font-bold sm:text-3xl">{headline}</h2>
+            {detail && <p className="text-sm text-white/85">{detail}</p>}
           </div>
           <label className="flex items-center gap-2 rounded-full border border-white/25 bg-white/10 py-1 pl-3 pr-1 text-xs text-white/85">
             Demo

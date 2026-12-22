@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'SmartHive Santa Marta | Monitoreo de Colmenas',
+  title: 'HoneySight | Monitoreo de Colmenas',
   description:
     'Panel de monitoreo ambiental y alertas apícolas · Finca Santa Marta, San Cristóbal, Medellín',
 };
